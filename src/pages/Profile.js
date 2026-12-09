@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, User, Mail, Lock, Save, Edit3 } from "lucide-react";
+import { authService } from "../lib/authService.js";
+import SEO from '../components/SEO';
 
 const Profile = () => {
   const [currentUser, setCurrentUser] = useState(null);
@@ -40,12 +42,19 @@ const Profile = () => {
     setMessage("");
 
     try {
-      if (formData.newPassword && formData.newPassword !== formData.confirmPassword) {
-        setMessage("新密码和确认密码不匹配");
-        return;
+      if (formData.newPassword) {
+        if (formData.newPassword.length < 6) {
+          setMessage("新密码长度至少6位");
+          setLoading(false);
+          return;
+        }
+        if (formData.newPassword !== formData.confirmPassword) {
+          setMessage("新密码和确认密码不匹配");
+          setLoading(false);
+          return;
+        }
+        await authService.updatePassword(formData.newPassword);
       }
-
-      await new Promise(resolve => setTimeout(resolve, 1000));
 
       const updatedUser = {
         ...currentUser,
@@ -57,11 +66,12 @@ const Profile = () => {
       localStorage.setItem("currentUser", JSON.stringify(updatedUser));
       setCurrentUser(updatedUser);
       window.dispatchEvent(new Event("storage"));
-      
+
       setMessage("个人信息更新成功！");
       setIsEditing(false);
     } catch (error) {
-      setMessage("更新失败，请重试");
+      console.error("更新失败:", error);
+      setMessage(error.message || "更新失败，请重试");
     } finally {
       setLoading(false);
     }
@@ -84,6 +94,7 @@ const Profile = () => {
 
   return (
     <div className="min-h-screen pt-20">
+      <SEO title="个人信息" description="管理个人信息和账户设置" />
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="mb-8">
           <Link to="/" className="inline-flex items-center space-x-2 text-primary-400 hover:text-primary-300 transition-colors">

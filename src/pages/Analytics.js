@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import { BarChart3, Users, Eye, TrendingUp, Calendar, Activity, RefreshCw } from "lucide-react";
 import analyticsService from "../lib/analyticsService";
+import SEO from '../components/SEO';
 
 const Analytics = () => {
   const [stats, setStats] = useState({
@@ -25,7 +26,6 @@ const Analytics = () => {
       setStats(data);
     } catch (error) {
       console.error("Error loading stats:", error);
-      // 如果API失败，使用本地数据
       const localData = analyticsService.getLocalHistoricalStats(period);
       setStats(localData);
     } finally {
@@ -39,7 +39,6 @@ const Analytics = () => {
       setRealTimeStats(data);
     } catch (error) {
       console.error("Error loading real-time stats:", error);
-      // 如果API失败，使用本地数据
       const localData = analyticsService.getLocalStats();
       setRealTimeStats(localData);
     }
@@ -75,6 +74,7 @@ const Analytics = () => {
 
   return (
     <div className="min-h-screen pt-20">
+      <SEO title="访问统计" description="网站访问数据分析与用户行为追踪" />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="text-center mb-12">
           <h1 className="text-4xl md:text-5xl font-bold text-gradient mb-4">访问统计</h1>

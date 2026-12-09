@@ -3,6 +3,15 @@ import { ArrowRight, Calendar, ChevronDown, Clock, Filter, Search, Tag } from 'l
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getAllPosts, getExcerpt, formatDate } from '../utils/blogUtils';
+import SEO from '../components/SEO';
+
+const calculateReadTime = (content) => {
+  const chineseCharCount = (content.match(/[一-龥]/g) || []).length;
+  const englishWordCount = content.replace(/[一-龥]/g, '').split(/\s+/).filter(w => w).length;
+  const totalWords = chineseCharCount + englishWordCount;
+  const readTimeMinutes = Math.max(1, Math.ceil(totalWords / 300));
+  return readTimeMinutes;
+};
 
 const Blog = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -87,6 +96,11 @@ const Blog = () => {
 
   return (
     <div className="min-h-screen pt-20">
+      <SEO
+        title="技术博客"
+        description="分享前端开发经验、技术心得和最佳实践"
+        keywords="技术博客, 前端开发, React, TypeScript, JavaScript"
+      />
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         {/* Header */}
         <motion.div
@@ -239,7 +253,7 @@ const Blog = () => {
                     </div>
                     <div className="flex items-center space-x-2">
                       <Clock className="w-4 h-4" />
-                      <span>{Math.ceil(post.content.split(' ').length / 200)}分钟</span>
+                      <span>{calculateReadTime(post.content)}分钟</span>
                     </div>
                   </div>
 

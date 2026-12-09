@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { BookOpen, Building, Calendar, Code, Download, Mail, MapPin, Phone, LogIn, Lock } from 'lucide-react';
 import React, { useState, useEffect } from 'react';
 import AuthModal from '../components/AuthModal';
+import SEO from '../components/SEO';
 
 const Resume = () => {
   const [activeSection, setActiveSection] = useState('experience');
@@ -201,6 +202,7 @@ const Resume = () => {
 
   return (
     <div className="min-h-screen pt-20">
+      <SEO title="个人简历" description="Ryan Yang 的个人简历，前端开发工程师" keywords="简历, 前端开发, Ryan Yang" />
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         {/* Header */}
         <motion.div

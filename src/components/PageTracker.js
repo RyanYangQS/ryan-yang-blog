@@ -1,12 +1,24 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import analyticsService from '../lib/analyticsService';
 
+// 节流函数：限制函数调用频率
+const throttle = (fn, delay) => {
+  let lastCall = 0;
+  return (...args) => {
+    const now = Date.now();
+    if (now - lastCall >= delay) {
+      lastCall = now;
+      fn(...args);
+    }
+  };
+};
+
 const PageTracker = () => {
   const location = useLocation();
+  const startTimeRef = useRef(Date.now());
 
   useEffect(() => {
-    // 记录页面访问
     const trackPageView = async () => {
       await analyticsService.trackPageView(location.pathname, {
         title: document.title,
@@ -18,79 +30,73 @@ const PageTracker = () => {
       });
     };
 
-    // 延迟一点时间确保页面完全加载
     const timer = setTimeout(trackPageView, 100);
+    startTimeRef.current = Date.now();
     return () => clearTimeout(timer);
   }, [location.pathname]);
 
-  // 记录用户交互事件
   useEffect(() => {
+    // 节流后的点击追踪 - 仅追踪有意义的元素
+    const throttledTrackClick = throttle((data) => {
+      analyticsService.trackUserAction('click', data);
+    }, 2000);
+
     const trackUserInteractions = (event) => {
       const target = event.target;
-      const action = event.type;
-      
-      // 记录点击事件
-      if (action === 'click') {
-        const tagName = target.tagName.toLowerCase();
-        const className = target.className;
-        const id = target.id;
-        const text = target.textContent?.slice(0, 50);
-        
-        analyticsService.trackUserAction('click', {
+      const tagName = target.tagName.toLowerCase();
+
+      // 只追踪有意义的交互：按钮、链接、表单提交
+      if (tagName === 'button' || tagName === 'a' || target.closest('button') || target.closest('a')) {
+        throttledTrackClick({
           element: tagName,
-          className: className,
-          id: id,
-          text: text,
+          className: typeof target.className === 'string' ? target.className : '',
+          id: target.id,
+          text: target.textContent?.slice(0, 50),
           href: target.href || null
         });
       }
-      
-      // 记录表单提交
-      if (action === 'submit' && target.tagName === 'FORM') {
+    };
+
+    const trackFormSubmit = (event) => {
+      if (event.target.tagName === 'FORM') {
         analyticsService.trackUserAction('form_submit', {
-          formId: target.id,
-          formAction: target.action
+          formId: event.target.id,
+          formAction: event.target.action
         });
       }
     };
 
-    // 记录滚动事件
-    const trackScroll = () => {
-      const scrollPercent = Math.round((window.scrollY / (document.body.scrollHeight - window.innerHeight)) * 100);
-      if (scrollPercent % 25 === 0) { // 每25%记录一次
-        analyticsService.trackUserAction('scroll', {
-          scrollPercent: scrollPercent
-        });
+    // 节流后的滚动追踪
+    const throttledTrackScroll = throttle(() => {
+      const scrollPercent = Math.round(
+        (window.scrollY / (document.body.scrollHeight - window.innerHeight)) * 100
+      );
+      if (scrollPercent % 25 === 0) {
+        analyticsService.trackUserAction('scroll', { scrollPercent });
       }
-    };
+    }, 5000);
 
-    // 记录页面停留时间
-    let startTime = Date.now();
+    // 页面停留时间追踪（每60秒记录一次）
     const trackTimeOnPage = () => {
-      const timeSpent = Math.round((Date.now() - startTime) / 1000);
-      if (timeSpent >= 30) { // 每30秒记录一次
-        analyticsService.trackUserAction('time_on_page', {
-          seconds: timeSpent
-        });
-        startTime = Date.now();
-      }
+      const timeSpent = Math.round((Date.now() - startTimeRef.current) / 1000);
+      analyticsService.trackUserAction('time_on_page', { seconds: timeSpent });
     };
 
-    const timeInterval = setInterval(trackTimeOnPage, 30000);
+    const timeInterval = setInterval(trackTimeOnPage, 60000);
 
     document.addEventListener('click', trackUserInteractions);
-    document.addEventListener('submit', trackUserInteractions);
-    window.addEventListener('scroll', trackScroll);
+    document.addEventListener('submit', trackFormSubmit);
+    window.addEventListener('scroll', throttledTrackScroll);
 
     return () => {
       document.removeEventListener('click', trackUserInteractions);
-      document.removeEventListener('submit', trackUserInteractions);
-      window.removeEventListener('scroll', trackScroll);
+      document.removeEventListener('submit', trackFormSubmit);
+      window.removeEventListener('scroll', throttledTrackScroll);
       clearInterval(timeInterval);
     };
   }, [location.pathname]);
 
-  return null; // 这个组件不渲染任何内容
+  return null;
 };
 
 export default PageTracker;

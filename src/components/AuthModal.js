@@ -19,36 +19,36 @@ const AuthModal = ({ isOpen, onClose, onSuccess }) => {
 
     try {
       let userData;
-      
+
       if (isLogin) {
         const result = await authService.signIn(email, password);
         userData = {
           id: result.user.id,
           email: result.user.email,
-          name: result.user.user_metadata?.username || result.user.email,
-          nickname: result.user.user_metadata?.username || result.user.email
+          name: result.user.user_metadata?.username || result.user.name || result.user.email,
+          nickname: result.user.user_metadata?.username || result.user.name || result.user.email
         };
       } else {
         const result = await authService.signUp(email, password, { username });
         userData = {
           id: result.user.id,
           email: result.user.email,
-          name: username || result.user.email,
-          nickname: username || result.user.email
+          name: username || result.user.user_metadata?.username || result.user.email,
+          nickname: username || result.user.user_metadata?.username || result.user.email
         };
       }
-      
+
       // 保存用户信息到localStorage
       localStorage.setItem('currentUser', JSON.stringify(userData));
-      
+
       // 触发storage事件，通知其他组件用户状态变化
       window.dispatchEvent(new Event('storage'));
-      
+
       // 调用成功回调
       if (onSuccess) {
         onSuccess(userData);
       }
-      
+
       onClose();
     } catch (error) {
       console.error('认证错误:', error);

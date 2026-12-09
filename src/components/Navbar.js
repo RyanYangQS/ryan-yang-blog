@@ -5,12 +5,13 @@ import { Link, useLocation } from 'react-router-dom';
 import AuthModal from './AuthModal';
 import analyticsService from '../lib/analyticsService';
 import Logo from './Logo';
+import useUserStore from '../store/useUserStore';
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [currentUser, setCurrentUser] = useState(null);
+  const { user: currentUser, logout, init: initUser } = useUserStore();
   const [showUserDropdown, setShowUserDropdown] = useState(false);
   const [stats, setStats] = useState({
     onlineUsers: 0,
@@ -29,19 +30,10 @@ const Navbar = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // 检查用户登录状态
+  // 初始化用户状态
   useEffect(() => {
-    const checkAuthStatus = () => {
-      const user = localStorage.getItem('currentUser');
-      if (user) {
-        setCurrentUser(JSON.parse(user));
-      }
-    };
-
-    checkAuthStatus();
-    window.addEventListener('storage', checkAuthStatus);
-    return () => window.removeEventListener('storage', checkAuthStatus);
-  }, []);
+    initUser();
+  }, [initUser]);
 
   // 加载统计数据
   useEffect(() => {
@@ -82,14 +74,12 @@ const Navbar = () => {
   const isActive = (path) => location.pathname === path;
 
   const handleLogout = () => {
-    localStorage.removeItem('currentUser');
-    setCurrentUser(null);
+    logout();
     setShowUserDropdown(false);
-    window.dispatchEvent(new Event('storage'));
   };
 
   const handleAuthSuccess = (user) => {
-    setCurrentUser(user);
+    useUserStore.getState().setUser(user);
     setShowAuthModal(false);
   };
 

@@ -6,6 +6,7 @@ import FeaturedPosts from '../components/FeaturedPosts';
 import HeroSection from '../components/HeroSection';
 import SkillsOverview from '../components/SkillsOverview';
 import StatsSection from '../components/StatsSection';
+import SEO from '../components/SEO';
 
 const Home = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -44,6 +45,18 @@ const Home = () => {
 
   return (
     <div className="min-h-screen">
+      <SEO
+        title="首页"
+        description="Ryan Yang 的个人技术博客，专注于前端开发、React、TypeScript 等现代 Web 技术的分享与探讨。"
+        keywords="前端开发, React, TypeScript, 技术博客, Ryan Yang"
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          "name": "Ryan Yang 技术博客",
+          "url": "https://ryanyangqs.github.io",
+          "description": "专注于前端开发、React、TypeScript 等现代 Web 技术"
+        }}
+      />
       {/* Hero Section */}
       <HeroSection 
         slides={heroSlides} 

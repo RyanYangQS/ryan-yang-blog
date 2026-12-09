@@ -208,6 +208,28 @@ class AnalyticsService {
       };
     }
   }
+
+  // 本地 fallback: 获取历史统计
+  getLocalHistoricalStats(days = 7) {
+    return {
+      totalViews: 1,
+      uniqueUsers: 1,
+      uniqueSessions: 1,
+      topPages: {},
+      dailyStats: [],
+      period: `${days}天`
+    };
+  }
+
+  // 本地 fallback: 获取实时统计
+  getLocalStats() {
+    return {
+      onlineUsers: 1,
+      totalViews: 1,
+      todayViews: 1,
+      timestamp: Date.now()
+    };
+  }
 }
 
 // 创建全局实例

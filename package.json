@@ -38,7 +38,10 @@
     "vercel-build": "npm run build",
     "push": "bash scripts/auto-push.sh",
     "smart-push": "node scripts/smart-push.js",
-    "deploy": "npm run build && npm run smart-push"
+    "deploy": "npm run build && npm run smart-push",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
   },
   "eslintConfig": {
     "extends": [

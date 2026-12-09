@@ -1,6 +1,11 @@
-import { supabase, RealtimeStats } from './supabase'
+import { supabase } from './supabase.js'
 
-// 检查 Supabase 连接是否可用
+interface RealtimeStats {
+  online_users: number
+  today_views: number
+  today_users: number
+  total_views?: number
+}
 const isSupabaseAvailable = () => {
   const supabaseUrl = process.env.REACT_APP_SUPABASE_URL
   const supabaseAnonKey = process.env.REACT_APP_SUPABASE_ANON_KEY

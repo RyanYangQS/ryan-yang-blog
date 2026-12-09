@@ -1,76 +1,117 @@
 import { motion } from 'framer-motion';
-import { Code, Edit, FileText, Lock, Plus, Save, Trash2, User } from 'lucide-react';
-import React, { useState } from 'react';
+import { Code, Edit, FileText, Lock, Plus, Save, Trash2, User, LogIn } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { postService } from '../lib/supabaseService';
+import AuthModal from '../components/AuthModal';
+import SEO from '../components/SEO';
 
 const Admin = () => {
   const [activeTab, setActiveTab] = useState('blog');
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [password, setPassword] = useState('');
+  const [currentUser, setCurrentUser] = useState(null);
+  const [blogPosts, setBlogPosts] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [editingPost, setEditingPost] = useState(null);
+  const [newPost, setNewPost] = useState({
+    title: '',
+    slug: '',
+    content: '',
+    excerpt: '',
+    tags: '',
+    featured: false
+  });
 
-  // 博客文章数据
-  const [blogPosts, setBlogPosts] = useState([
-    {
-      id: 1,
-      title: 'React 18 新特性详解',
-      content: 'React 18 带来了许多激动人心的新特性...',
-      category: '前端开发',
-      published: true,
-      date: '2024-01-15'
-    },
-    {
-      id: 2,
-      title: 'TypeScript 高级技巧',
-      content: '深入探讨 TypeScript 的高级用法...',
-      category: '编程语言',
-      published: false,
-      date: '2024-01-10'
-    }
-  ]);
-
-  // 技能数据
-  const [skills, setSkills] = useState([
-    { id: 1, name: 'React', level: 90, category: '前端开发' },
-    { id: 2, name: 'Vue', level: 85, category: '前端开发' },
-    { id: 3, name: 'Node.js', level: 80, category: '后端开发' },
-    { id: 4, name: 'MongoDB', level: 75, category: '数据库' }
-  ]);
-
-  const handleLogin = () => {
-    if (password === 'admin123') {
+  // 检查用户登录状态
+  useEffect(() => {
+    const user = localStorage.getItem('currentUser');
+    if (user) {
+      const userData = JSON.parse(user);
+      setCurrentUser(userData);
       setIsAuthenticated(true);
-    } else {
-      alert('密码错误！');
+      loadPosts();
+    }
+  }, []);
+
+  const loadPosts = async () => {
+    setLoading(true);
+    try {
+      const posts = await postService.getAllPosts();
+      setBlogPosts(posts);
+    } catch (error) {
+      console.error('加载文章失败:', error);
+      setBlogPosts([]);
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleDelete = (id, type) => {
-    if (window.confirm('确定要删除这个项目吗？')) {
-      switch (type) {
-        case 'blog':
-          setBlogPosts(blogPosts.filter(post => post.id !== id));
-          break;
-        case 'skill':
-          setSkills(skills.filter(skill => skill.id !== id));
-          break;
-        default:
-          break;
-      }
+  const handleAuthSuccess = (user) => {
+    setCurrentUser(user);
+    setIsAuthenticated(true);
+    setShowAuthModal(false);
+    loadPosts();
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('currentUser');
+    setCurrentUser(null);
+    setIsAuthenticated(false);
+    window.dispatchEvent(new Event('storage'));
+  };
+
+  const handleCreatePost = async () => {
+    if (!newPost.title || !newPost.slug || !newPost.content) {
+      alert('请填写标题、Slug 和内容');
+      return;
+    }
+
+    try {
+      const post = {
+        title: newPost.title,
+        slug: newPost.slug,
+        content: newPost.content,
+        excerpt: newPost.excerpt,
+        tags: newPost.tags ? newPost.tags.split(',').map(t => t.trim()) : [],
+        featured: newPost.featured
+      };
+
+      await postService.createPost(post);
+      alert('文章创建成功！');
+      setNewPost({ title: '', slug: '', content: '', excerpt: '', tags: '', featured: false });
+      loadPosts();
+    } catch (error) {
+      console.error('创建文章失败:', error);
+      alert('创建失败: ' + error.message);
     }
   };
 
-  const togglePublish = (id) => {
-    setBlogPosts(blogPosts.map(post => 
-      post.id === id ? { ...post, published: !post.published } : post
-    ));
+  const handleTogglePublish = async (post) => {
+    try {
+      await postService.updatePost(post.id, { featured: !post.featured });
+      loadPosts();
+    } catch (error) {
+      console.error('更新失败:', error);
+      alert('更新失败: ' + error.message);
+    }
   };
 
-  const handleSave = (type) => {
-    alert(`${type}设置已保存！`);
+  const handleDeletePost = async (id) => {
+    if (!window.confirm('确定要删除这篇文章吗？')) return;
+
+    try {
+      await postService.deletePost(id);
+      loadPosts();
+    } catch (error) {
+      console.error('删除失败:', error);
+      alert('删除失败: ' + error.message);
+    }
   };
 
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen pt-20 bg-gradient-to-br from-dark-900 via-dark-800 to-dark-900">
+        <SEO title="管理后台" description="博客内容管理" />
         <div className="max-w-md mx-auto mt-20 p-8">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -80,49 +121,54 @@ const Admin = () => {
             <div className="text-center mb-8">
               <Lock className="w-16 h-16 text-primary-500 mx-auto mb-4" />
               <h2 className="text-2xl font-bold text-white mb-2">管理员登录</h2>
-              <p className="text-gray-400">请输入管理员密码</p>
+              <p className="text-gray-400">请先登录您的管理员账户</p>
             </div>
-            
-            <div className="space-y-4">
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="请输入密码"
-                className="w-full px-4 py-3 bg-dark-700 border border-dark-600 rounded-lg text-white placeholder-gray-400 focus:border-primary-500 focus:outline-none"
-                onKeyPress={(e) => e.key === 'Enter' && handleLogin()}
-              />
-              
-              <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={handleLogin}
-                className="w-full bg-primary-600 hover:bg-primary-700 text-white font-bold py-3 px-4 rounded-lg transition-colors duration-300"
-              >
-                登录
-              </motion.button>
-            </div>
+
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={() => setShowAuthModal(true)}
+              className="w-full bg-primary-600 hover:bg-primary-700 text-white font-bold py-3 px-4 rounded-lg transition-colors duration-300 flex items-center justify-center space-x-2"
+            >
+              <LogIn className="w-5 h-5" />
+              <span>登录</span>
+            </motion.button>
           </motion.div>
         </div>
+
+        <AuthModal
+          isOpen={showAuthModal}
+          onClose={() => setShowAuthModal(false)}
+          onSuccess={handleAuthSuccess}
+        />
       </div>
     );
   }
 
   return (
     <div className="min-h-screen pt-20 bg-gradient-to-br from-dark-900 via-dark-800 to-dark-900">
+      <SEO title="管理后台" description="博客内容管理" />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="text-center mb-12"
+          className="flex justify-between items-center mb-12"
         >
-          <h1 className="text-4xl md:text-5xl font-bold text-gradient mb-4">
-            管理后台
-          </h1>
-          <p className="text-xl text-gray-300 max-w-2xl mx-auto">
-            管理博客文章、技能配置和简历信息
-          </p>
+          <div>
+            <h1 className="text-4xl md:text-5xl font-bold text-gradient mb-4">
+              管理后台
+            </h1>
+            <p className="text-xl text-gray-300 max-w-2xl">
+              管理博客文章和内容
+            </p>
+          </div>
+          <button
+            onClick={handleLogout}
+            className="px-4 py-2 bg-dark-700 hover:bg-dark-600 text-gray-300 rounded-lg transition-colors"
+          >
+            退出
+          </button>
         </motion.div>
 
         {/* Tabs */}
@@ -135,8 +181,7 @@ const Admin = () => {
           <div className="bg-dark-800 rounded-lg p-1 flex flex-row">
             {[
               { id: 'blog', label: '博客管理', icon: FileText },
-              { id: 'skills', label: '技能配置', icon: Code },
-              { id: 'resume', label: '简历配置', icon: User }
+              { id: 'create', label: '新建文章', icon: Plus }
             ].map((tab) => {
               const Icon = tab.icon;
               return (
@@ -170,179 +215,174 @@ const Admin = () => {
             <div className="space-y-6">
               <div className="flex justify-between items-center">
                 <h3 className="text-2xl font-bold text-white">博客文章管理</h3>
-                <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  className="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2"
+                <button
+                  onClick={loadPosts}
+                  className="text-primary-400 hover:text-primary-300 transition-colors text-sm"
                 >
-                  <Plus className="w-4 h-4" />
-                  <span>新建文章</span>
-                </motion.button>
+                  刷新列表
+                </button>
               </div>
-              
-              <div className="space-y-4">
-                {blogPosts.map((post) => (
-                  <motion.div
-                    key={post.id}
-                    whileHover={{ scale: 1.02 }}
-                    className="bg-dark-700 rounded-lg p-4 border border-dark-600"
+
+              {loading ? (
+                <div className="text-center py-12">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500 mx-auto mb-4"></div>
+                  <p className="text-gray-400">加载中...</p>
+                </div>
+              ) : blogPosts.length === 0 ? (
+                <div className="text-center py-12">
+                  <p className="text-gray-400 mb-4">暂无文章</p>
+                  <button
+                    onClick={() => setActiveTab('create')}
+                    className="text-primary-400 hover:text-primary-300 transition-colors"
                   >
-                    <div className="flex justify-between items-start">
-                      <div className="flex-1">
-                        <h4 className="text-lg font-semibold text-white mb-2">{post.title}</h4>
-                        <p className="text-gray-400 text-sm mb-2">{post.content.substring(0, 100)}...</p>
-                        <div className="flex items-center space-x-4 text-sm text-gray-500">
-                          <span>{post.category}</span>
-                          <span>{post.date}</span>
-                          <span className={`px-2 py-1 rounded ${post.published ? 'bg-green-600 text-white' : 'bg-yellow-600 text-white'}`}>
-                            {post.published ? '已发布' : '草稿'}
-                          </span>
+                    创建第一篇文章
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {blogPosts.map((post) => (
+                    <motion.div
+                      key={post.id}
+                      whileHover={{ scale: 1.01 }}
+                      className="bg-dark-700 rounded-lg p-4 border border-dark-600"
+                    >
+                      <div className="flex justify-between items-start">
+                        <div className="flex-1">
+                          <h4 className="text-lg font-semibold text-white mb-2">{post.title}</h4>
+                          <p className="text-gray-400 text-sm mb-2 line-clamp-2">{post.excerpt || post.content?.substring(0, 100)}</p>
+                          <div className="flex items-center space-x-4 text-sm text-gray-500">
+                            <span>{post.slug}</span>
+                            <span>{post.published_at ? new Date(post.published_at).toLocaleDateString('zh-CN') : ''}</span>
+                            <span className={`px-2 py-1 rounded ${post.featured ? 'bg-green-600 text-white' : 'bg-dark-600 text-gray-300'}`}>
+                              {post.featured ? '精选' : '普通'}
+                            </span>
+                          </div>
+                          {post.tags && post.tags.length > 0 && (
+                            <div className="flex gap-2 mt-2">
+                              {post.tags.map((tag, i) => (
+                                <span key={i} className="px-2 py-0.5 bg-primary-500/20 text-primary-400 text-xs rounded">{tag}</span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex space-x-2">
+                          <motion.button
+                            whileHover={{ scale: 1.1 }}
+                            whileTap={{ scale: 0.9 }}
+                            onClick={() => handleTogglePublish(post)}
+                            className="p-2 text-green-400 hover:text-green-300"
+                            title={post.featured ? '取消精选' : '设为精选'}
+                          >
+                            <Edit className="w-4 h-4" />
+                          </motion.button>
+                          <motion.button
+                            whileHover={{ scale: 1.1 }}
+                            whileTap={{ scale: 0.9 }}
+                            onClick={() => handleDeletePost(post.id)}
+                            className="p-2 text-red-400 hover:text-red-300"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </motion.button>
                         </div>
                       </div>
-                      <div className="flex space-x-2">
-                        <motion.button
-                          whileHover={{ scale: 1.1 }}
-                          whileTap={{ scale: 0.9 }}
-                          onClick={() => togglePublish(post.id)}
-                          className="p-2 text-green-400 hover:text-green-300"
-                          title={post.published ? '取消发布' : '发布'}
-                        >
-                          <Edit className="w-4 h-4" />
-                        </motion.button>
-                        <motion.button
-                          whileHover={{ scale: 1.1 }}
-                          whileTap={{ scale: 0.9 }}
-                          className="p-2 text-blue-400 hover:text-blue-300"
-                        >
-                          <Edit className="w-4 h-4" />
-                        </motion.button>
-                        <motion.button
-                          whileHover={{ scale: 1.1 }}
-                          whileTap={{ scale: 0.9 }}
-                          onClick={() => handleDelete(post.id, 'blog')}
-                          className="p-2 text-red-400 hover:text-red-300"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </motion.button>
-                      </div>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
+                    </motion.div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
-          {activeTab === 'skills' && (
+          {activeTab === 'create' && (
             <div className="space-y-6">
-              <div className="flex justify-between items-center">
-                <h3 className="text-2xl font-bold text-white">技能配置</h3>
-                <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  className="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>添加技能</span>
-                </motion.button>
-              </div>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {skills.map((skill) => (
-                  <motion.div
-                    key={skill.id}
-                    whileHover={{ scale: 1.02 }}
-                    className="bg-dark-700 rounded-lg p-4 border border-dark-600"
-                  >
-                    <div className="flex justify-between items-center mb-3">
-                      <h4 className="text-lg font-semibold text-white">{skill.name}</h4>
-                      <div className="flex space-x-2">
-                        <motion.button
-                          whileHover={{ scale: 1.1 }}
-                          whileTap={{ scale: 0.9 }}
-                          className="p-1 text-blue-400 hover:text-blue-300"
-                        >
-                          <Edit className="w-4 h-4" />
-                        </motion.button>
-                        <motion.button
-                          whileHover={{ scale: 1.1 }}
-                          whileTap={{ scale: 0.9 }}
-                          onClick={() => handleDelete(skill.id, 'skill')}
-                          className="p-1 text-red-400 hover:text-red-300"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </motion.button>
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <div className="flex justify-between text-sm">
-                        <span className="text-gray-400">熟练度</span>
-                        <span className="text-primary-400">{skill.level}%</span>
-                      </div>
-                      <div className="w-full bg-dark-600 rounded-full h-2">
-                        <div 
-                          className="bg-primary-500 h-2 rounded-full transition-all duration-300"
-                          style={{ width: `${skill.level}%` }}
-                        />
-                      </div>
-                      <div className="text-sm text-gray-500">{skill.category}</div>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-            </div>
-          )}
+              <h3 className="text-2xl font-bold text-white">新建文章</h3>
 
-          {activeTab === 'resume' && (
-            <div className="space-y-6">
-              <div className="flex justify-between items-center">
-                <h3 className="text-2xl font-bold text-white">简历配置</h3>
-                <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => handleSave('resume')}
-                  className="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2"
-                >
-                  <Save className="w-4 h-4" />
-                  <span>保存更改</span>
-                </motion.button>
-              </div>
-              
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div className="space-y-4">
-                  <h4 className="text-xl font-semibold text-white">个人信息</h4>
-                  <div className="space-y-3">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">标题</label>
                     <input
                       type="text"
-                      defaultValue="Ryan Yang"
-                      placeholder="姓名"
-                      className="w-full px-4 py-3 bg-dark-700 border border-dark-600 rounded-lg text-white placeholder-gray-400 focus:border-primary-500 focus:outline-none"
-                    />
-                    <input
-                      type="text"
-                      defaultValue="前端开发工程师"
-                      placeholder="职位"
-                      className="w-full px-4 py-3 bg-dark-700 border border-dark-600 rounded-lg text-white placeholder-gray-400 focus:border-primary-500 focus:outline-none"
-                    />
-                    <input
-                      type="email"
-                      defaultValue="ryan@example.com"
-                      placeholder="邮箱"
-                      className="w-full px-4 py-3 bg-dark-700 border border-dark-600 rounded-lg text-white placeholder-gray-400 focus:border-primary-500 focus:outline-none"
-                    />
-                    <input
-                      type="text"
-                      defaultValue="+86 13067915779"
-                      placeholder="电话"
-                      className="w-full px-4 py-3 bg-dark-700 border border-dark-600 rounded-lg text-white placeholder-gray-400 focus:border-primary-500 focus:outline-none"
-                    />
-                    <textarea
-                      defaultValue="热爱技术，专注于前端开发，有5年+开发经验..."
-                      placeholder="个人简介"
-                      rows={4}
+                      value={newPost.title}
+                      onChange={(e) => {
+                        const title = e.target.value;
+                        setNewPost(prev => ({
+                          ...prev,
+                          title,
+                          slug: title.toLowerCase().replace(/[^a-z0-9一-龥]+/g, '-').replace(/^-|-$/g, '')
+                        }));
+                      }}
+                      placeholder="文章标题"
                       className="w-full px-4 py-3 bg-dark-700 border border-dark-600 rounded-lg text-white placeholder-gray-400 focus:border-primary-500 focus:outline-none"
                     />
                   </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">Slug</label>
+                    <input
+                      type="text"
+                      value={newPost.slug}
+                      onChange={(e) => setNewPost(prev => ({ ...prev, slug: e.target.value }))}
+                      placeholder="article-url-slug"
+                      className="w-full px-4 py-3 bg-dark-700 border border-dark-600 rounded-lg text-white placeholder-gray-400 focus:border-primary-500 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">摘要</label>
+                    <textarea
+                      value={newPost.excerpt}
+                      onChange={(e) => setNewPost(prev => ({ ...prev, excerpt: e.target.value }))}
+                      placeholder="文章摘要..."
+                      rows={3}
+                      className="w-full px-4 py-3 bg-dark-700 border border-dark-600 rounded-lg text-white placeholder-gray-400 focus:border-primary-500 focus:outline-none resize-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">标签 (逗号分隔)</label>
+                    <input
+                      type="text"
+                      value={newPost.tags}
+                      onChange={(e) => setNewPost(prev => ({ ...prev, tags: e.target.value }))}
+                      placeholder="React, JavaScript, 前端"
+                      className="w-full px-4 py-3 bg-dark-700 border border-dark-600 rounded-lg text-white placeholder-gray-400 focus:border-primary-500 focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="flex items-center space-x-3">
+                    <input
+                      type="checkbox"
+                      id="featured"
+                      checked={newPost.featured}
+                      onChange={(e) => setNewPost(prev => ({ ...prev, featured: e.target.checked }))}
+                      className="w-4 h-4 rounded border-dark-600 bg-dark-700 text-primary-600 focus:ring-primary-500"
+                    />
+                    <label htmlFor="featured" className="text-sm text-gray-300">设为精选文章</label>
+                  </div>
                 </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">内容 (Markdown)</label>
+                  <textarea
+                    value={newPost.content}
+                    onChange={(e) => setNewPost(prev => ({ ...prev, content: e.target.value }))}
+                    placeholder="使用 Markdown 格式编写文章内容..."
+                    rows={20}
+                    className="w-full px-4 py-3 bg-dark-700 border border-dark-600 rounded-lg text-white placeholder-gray-400 focus:border-primary-500 focus:outline-none resize-none font-mono text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end">
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={handleCreatePost}
+                  className="bg-primary-600 hover:bg-primary-700 text-white px-6 py-3 rounded-lg flex items-center space-x-2 transition-colors"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>发布文章</span>
+                </motion.button>
               </div>
             </div>
           )}
@@ -352,4 +392,4 @@ const Admin = () => {
   );
 };
 
-export default Admin; 
+export default Admin;

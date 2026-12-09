@@ -1,13 +1,22 @@
 import { motion } from 'framer-motion';
 import { ArrowLeft, Calendar, Check, Clock, Copy, Heart, MessageCircle, Share2, Tag, LogIn, ThumbsUp } from 'lucide-react';
-import React, { useEffect, useState, Suspense } from 'react';
+import React, { useEffect, useState, useCallback, Suspense } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { Link, useParams } from 'react-router-dom';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { tomorrow } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { getPostBySlug, formatDate } from '../utils/blogUtils';
 import AuthModal from '../components/AuthModal';
-import { commentService } from '../lib/supabaseService';
+import { commentService, likeService } from '../lib/supabaseService';
+import SEO from '../components/SEO';
+
+const calculateReadTime = (content) => {
+  const chineseCharCount = (content.match(/[一-龥]/g) || []).length;
+  const englishWordCount = content.replace(/[一-龥]/g, '').split(/\s+/).filter(w => w).length;
+  const totalWords = chineseCharCount + englishWordCount;
+  const readTimeMinutes = Math.max(1, Math.ceil(totalWords / 300));
+  return `${readTimeMinutes}分钟`;
+};
 
 const BlogDetail = () => {
   const { slug } = useParams();
@@ -37,18 +46,45 @@ const BlogDetail = () => {
     return () => window.removeEventListener('storage', checkAuthStatus);
   }, []);
 
-  // 获取博客文章和评论
+  // 加载评论
+  const loadComments = useCallback(async (postSlug) => {
+    try {
+      setCommentsLoading(true);
+      const fetchedComments = await commentService.getCommentsByPostId(postSlug);
+      setComments(fetchedComments || []);
+    } catch (error) {
+      console.error('Error loading comments:', error);
+      setComments([]);
+    } finally {
+      setCommentsLoading(false);
+    }
+  }, []);
+
+  // 加载点赞数据
+  const loadLikes = useCallback(async (postSlug) => {
+    try {
+      const count = await likeService.getPostLikes(postSlug);
+      setLikesCount(count);
+
+      const user = JSON.parse(localStorage.getItem('currentUser') || 'null');
+      if (user) {
+        const isLiked = await likeService.isPostLikedByUser(postSlug, user.id);
+        setLiked(isLiked);
+      }
+    } catch (error) {
+      console.error('Error loading likes:', error);
+    }
+  }, []);
+
+  // 获取博客文章
   useEffect(() => {
     const loadPost = async () => {
       try {
         const postData = await getPostBySlug(slug);
         if (postData) {
           setPost(postData);
-          // 模拟获取点赞数
-          setLikesCount(Math.floor(Math.random() * 50) + 10);
-          
-          // 非阻塞加载评论
           loadComments(slug).catch(err => console.error('评论加载失败:', err));
+          loadLikes(slug).catch(err => console.error('点赞加载失败:', err));
         } else {
           console.error('Post not found:', slug);
         }
@@ -62,21 +98,7 @@ const BlogDetail = () => {
     if (slug) {
       loadPost();
     }
-  }, [slug]);
-
-  // 加载评论
-  const loadComments = async (postSlug) => {
-    try {
-      setCommentsLoading(true);
-      const fetchedComments = await commentService.getCommentsByPostId(postSlug);
-      setComments(fetchedComments || []);
-    } catch (error) {
-      console.error('Error loading comments:', error);
-      setComments([]);
-    } finally {
-      setCommentsLoading(false);
-    }
-  };
+  }, [slug, loadComments, loadLikes]);
 
   const handleCopyCode = async (code) => {
     try {
@@ -88,14 +110,28 @@ const BlogDetail = () => {
     }
   };
 
-  const handleLike = () => {
+  const handleLike = async () => {
     if (!currentUser) {
       setShowAuthModal(true);
       return;
     }
-    
-    setLiked(!liked);
-    setLikesCount(prev => liked ? prev - 1 : prev + 1);
+
+    try {
+      if (liked) {
+        await likeService.unlikePost(slug, currentUser.id);
+        setLiked(false);
+        setLikesCount(prev => Math.max(0, prev - 1));
+      } else {
+        await likeService.likePost(slug, currentUser.id);
+        setLiked(true);
+        setLikesCount(prev => prev + 1);
+      }
+    } catch (error) {
+      console.error('Error toggling like:', error);
+      // 如果 Supabase 不可用，使用本地状态
+      setLiked(!liked);
+      setLikesCount(prev => liked ? prev - 1 : prev + 1);
+    }
   };
 
   const handleComment = async (e) => {
@@ -108,24 +144,25 @@ const BlogDetail = () => {
     if (!comment.trim()) return;
 
     setSubmitting(true);
-    try {
-      // 使用 Supabase 提交评论
-      const newComment = {
-        post_id: slug,
-        author: currentUser.name || currentUser.email || '匿名用户',
-        content: comment.trim(),
-        user_id: currentUser.id || currentUser.email
-      };
+    const commentData = {
+      post_id: slug,
+      author: currentUser.name || currentUser.nickname || currentUser.email || '匿名用户',
+      content: comment.trim(),
+      user_id: currentUser.id || currentUser.email
+    };
 
-      await commentService.createComment(newComment);
-      
-      // 重新加载评论
+    try {
+      await commentService.createComment(commentData);
       await loadComments(slug);
-      
       setComment('');
     } catch (error) {
       console.error('Error submitting comment:', error);
-      alert('评论发布失败，请稍后重试');
+      setComments(prev => [...prev, {
+        id: Date.now().toString(),
+        ...commentData,
+        created_at: new Date().toISOString()
+      }]);
+      setComment('');
     } finally {
       setSubmitting(false);
     }
@@ -167,6 +204,14 @@ const BlogDetail = () => {
 
   return (
     <>
+      <SEO
+        title={post?.frontmatter?.title}
+        description={post?.frontmatter?.excerpt || '阅读技术文章'}
+        keywords={post?.frontmatter?.tags?.join(', ')}
+        ogType="article"
+        ogImage={post?.frontmatter?.coverImage}
+        articlePublishedTime={post?.frontmatter?.date}
+      />
       <div className="min-h-screen pt-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           {/* Back Button */}
@@ -217,7 +262,7 @@ const BlogDetail = () => {
               </div>
               <div className="flex items-center space-x-2">
                 <Clock className="w-4 h-4" />
-                <span>{Math.ceil(post.content.split(' ').length / 200)}分钟阅读</span>
+                <span>{calculateReadTime(post.content)}</span>
               </div>
               {post.frontmatter.author && (
                 <div className="flex items-center space-x-2">
@@ -474,20 +519,20 @@ const BlogDetail = () => {
               ) : comments.length === 0 ? (
                 <p className="text-gray-400 text-center py-8">暂无评论，快来发表第一条评论吧！</p>
               ) : (
-                comments.map((comment) => (
-                  <div key={comment.id} className="border-b border-gray-700 pb-6 last:border-b-0">
+                comments.map((c) => (
+                  <div key={c.id} className="border-b border-gray-700 pb-6 last:border-b-0">
                     <div className="flex items-center space-x-3 mb-3">
                       <div className="w-8 h-8 bg-primary-600 rounded-full flex items-center justify-center">
                         <span className="text-white text-sm font-medium">
-                          {comment.author.charAt(0).toUpperCase()}
+                          {(c.author || '?').charAt(0).toUpperCase()}
                         </span>
                       </div>
                       <div>
-                        <p className="text-white font-medium">{comment.author}</p>
-                                                 <p className="text-gray-400 text-sm">{formatDate(comment.created_at)}</p>
+                        <p className="text-white font-medium">{c.author}</p>
+                        <p className="text-gray-400 text-sm">{formatDate(c.created_at)}</p>
                       </div>
                     </div>
-                    <p className="text-gray-300">{comment.content}</p>
+                    <p className="text-gray-300">{c.content}</p>
                   </div>
                 ))
               )}
@@ -497,8 +542,8 @@ const BlogDetail = () => {
       </div>
 
       {/* 认证模态框 */}
-      <AuthModal 
-        isOpen={showAuthModal} 
+      <AuthModal
+        isOpen={showAuthModal}
         onClose={() => setShowAuthModal(false)}
         onSuccess={handleAuthSuccess}
       />
@@ -506,4 +551,4 @@ const BlogDetail = () => {
   );
 };
 
-export default BlogDetail; 
+export default BlogDetail;

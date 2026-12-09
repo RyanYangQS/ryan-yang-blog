@@ -2,14 +2,13 @@ import { motion } from 'framer-motion';
 import { ArrowRight, Calendar, Clock } from 'lucide-react';
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { postService } from '../lib/supabaseService.js';
+import { getAllPosts, formatDate } from '../utils/blogUtils';
 
-// 计算阅读时间（基于中文字符数）
 const calculateReadTime = (content) => {
-  const chineseCharCount = (content.match(/[\u4e00-\u9fa5]/g) || []).length;
-  const englishWordCount = content.replace(/[\u4e00-\u9fa5]/g, '').split(/\s+/).length;
+  const chineseCharCount = (content.match(/[一-龥]/g) || []).length;
+  const englishWordCount = content.replace(/[一-龥]/g, '').split(/\s+/).filter(w => w).length;
   const totalWords = chineseCharCount + englishWordCount;
-  const readTimeMinutes = Math.ceil(totalWords / 300); // 假设每分钟300字
+  const readTimeMinutes = Math.max(1, Math.ceil(totalWords / 300));
   return `${readTimeMinutes}分钟`;
 };
 
@@ -20,62 +19,22 @@ const FeaturedPosts = () => {
   useEffect(() => {
     const loadFeaturedPosts = async () => {
       try {
-        const posts = await postService.getFeaturedPosts();
-        const formattedPosts = posts.map((post, index) => ({
-          id: post.id,
+        const allPosts = await getAllPosts();
+        const posts = allPosts.slice(0, 3).map((post) => ({
+          id: post.slug,
           slug: post.slug,
-          title: post.title,
-          excerpt: post.excerpt || '文章摘要加载中...',
-          category: post.tags?.[0] || '技术',
+          title: post.frontmatter.title,
+          excerpt: post.frontmatter.excerpt || '文章摘要加载中...',
+          category: post.frontmatter.tags?.[0] || '技术',
           readTime: calculateReadTime(post.content),
-          publishDate: new Date(post.published_at).toLocaleDateString('zh-CN', {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric'
-          }),
-          image: "https://images.unsplash.com/photo-1633356122544-f134324a6cee?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-          tags: post.tags || []
+          publishDate: formatDate(post.frontmatter.date),
+          image: post.frontmatter.coverImage || "https://images.unsplash.com/photo-1633356122544-f134324a6cee?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
+          tags: post.frontmatter.tags || []
         }));
-        
-        setFeaturedPosts(formattedPosts);
+
+        setFeaturedPosts(posts);
       } catch (error) {
-        console.error('加载特色文章失败:', error);
-        // 设置默认文章
-        setFeaturedPosts([
-          {
-            id: '1',
-            slug: 'react-hooks-depth-analysis',
-            title: "React Hooks 深度解析",
-            excerpt: "深入解析React Hooks的核心概念和使用技巧，从useState到自定义Hooks，掌握函数式组件的新范式。",
-            category: "React",
-            readTime: "8分钟",
-            publishDate: "2024年12月15日",
-            image: "https://images.unsplash.com/photo-1633356122544-f134324a6cee?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-            tags: ["React", "Hooks", "前端"]
-          },
-          {
-            id: '2',
-            slug: 'typescript-frontend-practice',
-            title: "TypeScript 在前端开发中的实践",
-            excerpt: "深入探讨TypeScript在前端开发中的应用实践，从基础类型到高级特性，掌握类型安全的JavaScript开发。",
-            category: "TypeScript",
-            readTime: "12分钟",
-            publishDate: "2024年12月10日",
-            image: "https://images.unsplash.com/photo-1516116216624-53e697fedbea?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-            tags: ["TypeScript", "JavaScript", "类型系统"]
-          },
-          {
-            id: '3',
-            slug: 'modern-frontend-engineering',
-            title: "现代前端工程化实践",
-            excerpt: "深入探讨现代前端工程化的核心概念和实践经验，从构建工具到自动化部署，掌握企业级前端开发流程。",
-            category: "工程化",
-            readTime: "10分钟",
-            publishDate: "2024年12月5日",
-            image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-            tags: ["前端工程化", "Webpack", "CI/CD"]
-          }
-        ]);
+        console.error('加载精选文章失败:', error);
       } finally {
         setLoading(false);
       }
@@ -186,4 +145,4 @@ const FeaturedPosts = () => {
   );
 };
 
-export default FeaturedPosts; 
+export default FeaturedPosts;

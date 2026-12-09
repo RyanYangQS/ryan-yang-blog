@@ -16,6 +16,7 @@ import { BarChart3, Code, Database, Globe, Shield, Star, TrendingUp, Zap, Packag
 import React, { useState } from 'react';
 import { Bar, Doughnut, Radar } from 'react-chartjs-2';
 import FrontendNavigationNew from '../components/FrontendNavigationNew';
+import SEO from '../components/SEO';
 
 // 注册Chart.js组件
 ChartJS.register(
@@ -395,6 +396,7 @@ const Skills = () => {
 
   return (
     <div className="min-h-screen pt-20">
+      <SEO title="技能展示" description="Ryan Yang 的前端技术栈展示" keywords="前端技能, React, Vue, TypeScript, Node.js" />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         {/* Header */}
         <motion.div

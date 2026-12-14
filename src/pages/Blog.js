@@ -233,7 +233,7 @@ const Blog = () => {
                 className="glass-effect rounded-2xl overflow-hidden flex flex-col h-full border border-gray-600 hover:border-primary-500 transition-colors duration-300"
               >
                 {/* Cover Image */}
-                <Link to={`/blog/${post.slug}`} aria-label={`阅读：${post.frontmatter.title}`} className="relative h-48 overflow-hidden block shrink-0">
+                <Link to={`/blog/${post.slug}`} aria-label={`阅读：${post.frontmatter.title}`} className="relative aspect-[2/1] overflow-hidden block shrink-0">
                   <img
                     src={post.frontmatter.coverImage || '/covers/web.svg'}
                     alt={post.frontmatter.title}

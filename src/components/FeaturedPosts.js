@@ -76,7 +76,7 @@ const FeaturedPosts = () => {
           <Link to={`/blog/${post.slug}`} className="block h-full">
             <div className="glass-effect rounded-2xl overflow-hidden h-full flex flex-col border border-dark-600 hover:border-primary-500 transition-all duration-300 hover:shadow-2xl hover:shadow-primary-500/20">
               {/* Image */}
-              <div className="relative h-48 overflow-hidden shrink-0">
+              <div className="relative aspect-[2/1] overflow-hidden shrink-0">
                 <img
                   src={post.image}
                   onError={(event) => { if (!event.currentTarget.src.endsWith('/covers/web.svg')) event.currentTarget.src = '/covers/web.svg'; }}

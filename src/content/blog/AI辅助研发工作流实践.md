@@ -4,7 +4,7 @@ date: "2026-12-14"
 author: "杨青松"
 tags: ["AI", "Agent", "工程化", "全栈开发", "研发实践"]
 excerpt: "从企业业务与个人项目出发，记录如何组织项目上下文、拆解任务、验证接口和页面，以及沉淀可复用的研发流程。"
-coverImage: "/Ryan.png"
+coverImage: "/covers/agent.svg"
 ---
 
 # 把AI编程Agent接入实际研发：上下文、任务拆解与验证

@@ -28,7 +28,7 @@ const FeaturedPosts = () => {
           category: post.frontmatter.tags?.[0] || '技术',
           readTime: calculateReadTime(post.content),
           publishDate: formatDate(post.frontmatter.date),
-          image: post.frontmatter.coverImage || "https://images.unsplash.com/photo-1633356122544-f134324a6cee?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
+          image: post.frontmatter.coverImage || '/covers/web.svg',
           tags: post.frontmatter.tags || []
         }));
 
@@ -73,14 +73,16 @@ const FeaturedPosts = () => {
           whileHover={{ y: -10 }}
           className="group"
         >
-          <Link to={`/blog/${post.slug}`} className="block">
-            <div className="glass-effect rounded-2xl overflow-hidden border border-dark-600 hover:border-primary-500 transition-all duration-300 hover:shadow-2xl hover:shadow-primary-500/20">
+          <Link to={`/blog/${post.slug}`} className="block h-full">
+            <div className="glass-effect rounded-2xl overflow-hidden h-full flex flex-col border border-dark-600 hover:border-primary-500 transition-all duration-300 hover:shadow-2xl hover:shadow-primary-500/20">
               {/* Image */}
-              <div className="relative h-48 overflow-hidden">
+              <div className="relative h-48 overflow-hidden shrink-0">
                 <img
                   src={post.image}
-                  onError={(event) => { if (!event.currentTarget.src.endsWith('/Ryan.png')) event.currentTarget.src = '/Ryan.png'; }}
+                  onError={(event) => { if (!event.currentTarget.src.endsWith('/covers/web.svg')) event.currentTarget.src = '/covers/web.svg'; }}
                   alt={post.title}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-dark-900/80 to-transparent" />
@@ -92,7 +94,7 @@ const FeaturedPosts = () => {
               </div>
 
               {/* Content */}
-              <div className="p-6">
+              <div className="p-6 flex flex-col flex-1">
                 <div className="flex items-center space-x-4 text-sm text-gray-400 mb-4">
                   <div className="flex items-center space-x-1">
                     <Calendar className="w-4 h-4" />
@@ -104,7 +106,7 @@ const FeaturedPosts = () => {
                   </div>
                 </div>
 
-                <h3 className="text-xl font-bold text-white mb-3 group-hover:text-primary-400 transition-colors duration-300">
+                <h3 className="text-xl leading-7 min-h-[5.25rem] line-clamp-3 font-bold text-white mb-3 group-hover:text-primary-400 transition-colors duration-300">
                   {post.title}
                 </h3>
 
@@ -125,7 +127,7 @@ const FeaturedPosts = () => {
                 </div>
 
                 {/* Read More */}
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between mt-auto">
                   <span className="text-primary-400 text-sm font-medium group-hover:text-primary-300 transition-colors duration-300">
                     阅读全文
                   </span>

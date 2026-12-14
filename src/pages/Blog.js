@@ -13,9 +13,15 @@ const calculateReadTime = (content) => {
   return readTimeMinutes;
 };
 
+const getArchiveMonth = ({ frontmatter }) => {
+  const match = String(frontmatter.archiveMonth || frontmatter.date).match(/^(\d{4})-(\d{1,2})/);
+  return match ? `${match[1]}-${match[2].padStart(2, '0')}` : '';
+};
+
 const Blog = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [selectedMonth, setSelectedMonth] = useState('all');
   const [showFilters, setShowFilters] = useState(false);
   const [posts, setPosts] = useState([]);
   const [filteredPosts, setFilteredPosts] = useState([]);
@@ -58,19 +64,24 @@ const Blog = () => {
   };
 
   const categories = getCategories();
+  const months = [...new Set(posts.map(getArchiveMonth).filter(Boolean))].sort().reverse();
 
   useEffect(() => {
     let filtered = posts;
 
     // 搜索过滤
-    if (searchTerm) {
+    if (searchTerm.trim()) {
       filtered = filtered.filter(post => 
-        post.frontmatter.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        post.frontmatter.excerpt.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        post.frontmatter.title.toLowerCase().includes(searchTerm.trim().toLowerCase()) ||
+        (post.frontmatter.excerpt || '').toLowerCase().includes(searchTerm.trim().toLowerCase()) ||
         (post.frontmatter.tags && post.frontmatter.tags.some(tag => 
-          tag.toLowerCase().includes(searchTerm.toLowerCase())
+          tag.toLowerCase().includes(searchTerm.trim().toLowerCase())
         ))
       );
+    }
+
+    if (selectedMonth !== 'all') {
+      filtered = filtered.filter(post => getArchiveMonth(post) === selectedMonth);
     }
 
     // 分类过滤
@@ -81,7 +92,7 @@ const Blog = () => {
     }
 
     setFilteredPosts(filtered);
-  }, [posts, searchTerm, selectedCategory]);
+  }, [posts, searchTerm, selectedCategory, selectedMonth]);
 
   if (loading) {
     return (
@@ -130,6 +141,7 @@ const Blog = () => {
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
               <input
                 type="text"
+                aria-label="搜索文章"
                 placeholder="搜索文章..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
@@ -137,14 +149,25 @@ const Blog = () => {
               />
             </div>
 
+            <select
+              aria-label="按月份筛选"
+              value={selectedMonth}
+              onChange={event => setSelectedMonth(event.target.value)}
+              className="px-4 py-3 bg-dark-700 border border-gray-600 rounded-lg text-white focus:border-primary-500"
+            >
+              <option value="all">全部月份</option>
+              {months.map(month => <option key={month} value={month}>{month.replace('-', '年')}月</option>)}
+            </select>
+
             {/* Category Filter */}
             <div className="relative">
               <button
                 onClick={() => setShowFilters(!showFilters)}
+                aria-expanded={showFilters}
                 className="flex items-center space-x-2 px-4 py-3 bg-dark-700 border border-gray-600 rounded-lg text-white hover:border-primary-500 transition-colors"
               >
                 <Filter className="w-5 h-5" />
-                <span>分类</span>
+                <span>{selectedCategory === 'all' ? '全部分类' : selectedCategory}</span>
                 <ChevronDown className={`w-5 h-5 transition-transform ${showFilters ? 'rotate-180' : ''}`} />
               </button>
 
@@ -154,7 +177,7 @@ const Blog = () => {
                     initial={{ opacity: 0, y: -10 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -10 }}
-                    className="absolute top-full left-0 mt-2 w-48 bg-dark-800 border border-gray-600 rounded-lg shadow-lg z-10"
+                    className="absolute top-full left-0 mt-2 w-56 max-h-80 overflow-y-auto bg-dark-800 border border-gray-600 rounded-lg shadow-lg z-10"
                   >
                     {categories.map((category) => (
                       <button
@@ -187,9 +210,14 @@ const Blog = () => {
           transition={{ duration: 0.6, delay: 0.3 }}
           className="mb-8"
         >
-          <p className="text-gray-400">
+          <p className="text-gray-400" aria-live="polite">
             找到 {filteredPosts.length} 篇文章
           </p>
+          {(searchTerm || selectedCategory !== 'all' || selectedMonth !== 'all') && (
+            <button className="mt-2 text-sm text-primary-400 hover:text-primary-300" onClick={() => {
+              setSearchTerm(''); setSelectedCategory('all'); setSelectedMonth('all');
+            }}>清除筛选</button>
+          )}
         </motion.div>
 
         {/* Blog Posts Grid */}
@@ -201,25 +229,28 @@ const Blog = () => {
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -30 }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
-                className="glass-effect rounded-2xl overflow-hidden hover:transform hover:scale-105 transition-all duration-300"
+                transition={{ duration: 0.4, delay: Math.min(index, 5) * 0.04 }}
+                className="glass-effect rounded-2xl overflow-hidden flex flex-col h-full border border-gray-600 hover:border-primary-500 transition-colors duration-300"
               >
                 {/* Cover Image */}
-                <div className="relative h-48 overflow-hidden">
+                <Link to={`/blog/${post.slug}`} aria-label={`阅读：${post.frontmatter.title}`} className="relative h-48 overflow-hidden block shrink-0">
                   <img
-                    src={post.frontmatter.coverImage || "https://images.unsplash.com/photo-1633356122544-f134324a6cee?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80"}
+                    src={post.frontmatter.coverImage || '/covers/web.svg'}
                     alt={post.frontmatter.title}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover"
                     onError={(e) => {
                       // 使用本地封面，且只回退一次，避免网络失败后反复请求。
-                      if (!e.currentTarget.src.endsWith('/Ryan.png')) e.currentTarget.src = '/Ryan.png';
+                      if (!e.currentTarget.src.endsWith('/covers/web.svg')) e.currentTarget.src = '/covers/web.svg';
                     }}
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
-                </div>
+                  {post.frontmatter.backfilled && <span className="absolute top-3 right-3 rounded-full bg-dark-900/80 px-3 py-1 text-xs text-gray-200">补录</span>}
+                </Link>
 
                 {/* Content */}
-                <div className="p-6">
+                <div className="p-6 flex flex-col flex-1">
                   {/* Tags */}
                   {post.frontmatter.tags && (
                     <div className="flex flex-wrap gap-2 mb-3">
@@ -236,20 +267,20 @@ const Blog = () => {
                   )}
 
                   {/* Title */}
-                  <h3 className="text-xl font-bold text-white mb-3 line-clamp-2">
-                    {post.frontmatter.title}
+                  <h3 className="text-xl leading-7 font-bold text-white mb-3 min-h-[5.25rem] line-clamp-3">
+                    <Link to={`/blog/${post.slug}`} title={post.frontmatter.title} className="hover:text-primary-400 transition-colors">{post.frontmatter.title}</Link>
                   </h3>
 
                   {/* Excerpt */}
-                  <p className="text-gray-300 text-sm mb-4 line-clamp-3">
+                  <p className="text-gray-300 text-sm leading-6 mb-5 line-clamp-3">
                     {post.frontmatter.excerpt || getExcerpt(post.content)}
                   </p>
 
                   {/* Meta */}
-                  <div className="flex items-center justify-between text-sm text-gray-400 mb-4">
+                  <div className="flex flex-wrap gap-2 items-center justify-between text-xs text-gray-400 mb-4 mt-auto pt-2">
                     <div className="flex items-center space-x-2">
                       <Calendar className="w-4 h-4" />
-                      <span>{formatDate(post.frontmatter.date)}</span>
+                      <span>{post.frontmatter.backfilled ? `${getArchiveMonth(post).replace('-', '年')}月归档` : formatDate(post.frontmatter.date)}</span>
                     </div>
                     <div className="flex items-center space-x-2">
                       <Clock className="w-4 h-4" />
@@ -283,6 +314,7 @@ const Blog = () => {
               onClick={() => {
                 setSearchTerm('');
                 setSelectedCategory('all');
+                setSelectedMonth('all');
               }}
               className="mt-4 text-primary-400 hover:text-primary-300 transition-colors"
             >
@@ -295,4 +327,4 @@ const Blog = () => {
   );
 };
 
-export default Blog; 
+export default Blog;

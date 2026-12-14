@@ -4,7 +4,7 @@ date: "2026-12-14"
 author: "杨青松"
 tags: ["全栈开发", "Python", "FastAPI", "React", "SQLite", "项目实践"]
 excerpt: "记录StockLab的Web界面、业务接口、用户数据、数据同步与部署维护，梳理一个个人全栈项目需要连接的几条链路。"
-coverImage: "/Ryan.png"
+coverImage: "/covers/stocklab.svg"
 ---
 
 # StockLab：从Web界面到Python服务与部署的全栈实践

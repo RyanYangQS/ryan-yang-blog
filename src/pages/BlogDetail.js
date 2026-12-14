@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, Calendar, Check, Clock, Copy, Heart, MessageCircle, Share2, Tag, LogIn, ThumbsUp } from 'lucide-react';
 import React, { useEffect, useState, useCallback, Suspense } from 'react';
 import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { Link, useParams } from 'react-router-dom';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { tomorrow } from 'react-syntax-highlighter/dist/esm/styles/prism';
@@ -210,7 +211,8 @@ const BlogDetail = () => {
         keywords={post?.frontmatter?.tags?.join(', ')}
         ogType="article"
         ogImage={post?.frontmatter?.coverImage}
-        articlePublishedTime={post?.frontmatter?.date}
+        articlePublishedTime={post.frontmatter.publishedAt || post.frontmatter.date}
+        articleModifiedTime={post.frontmatter.updated}
       />
       <div className="min-h-screen pt-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -235,14 +237,15 @@ const BlogDetail = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.2 }}
-            className="glass-effect rounded-2xl p-8 mb-8"
+            className="glass-effect rounded-2xl p-5 md:p-8 mb-8 min-w-0"
           >
             {/* Cover Image */}
             {post.frontmatter.coverImage && (
-              <div className="relative h-64 md:h-80 rounded-xl overflow-hidden mb-8">
+              <div className="relative aspect-[2/1] rounded-xl overflow-hidden mb-8">
                 <img
                   src={post.frontmatter.coverImage}
                   alt={post.frontmatter.title}
+                  onError={event => { if (!event.currentTarget.src.endsWith('/covers/web.svg')) event.currentTarget.src = '/covers/web.svg'; }}
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
@@ -258,7 +261,7 @@ const BlogDetail = () => {
             <div className="flex flex-wrap items-center gap-4 text-sm text-gray-400 mb-6">
               <div className="flex items-center space-x-2">
                 <Calendar className="w-4 h-4" />
-                <span>{formatDate(post.frontmatter.date)}</span>
+                <span>{formatDate(post.frontmatter.publishedAt || post.frontmatter.date)}</span>
               </div>
               <div className="flex items-center space-x-2">
                 <Clock className="w-4 h-4" />
@@ -270,6 +273,12 @@ const BlogDetail = () => {
                 </div>
               )}
             </div>
+
+            {post.frontmatter.backfilled && (
+              <p className="text-sm text-gray-400 mb-6 leading-6">
+                归档月份：{post.frontmatter.archiveMonth} · 补录整理：{formatDate(post.frontmatter.publishedAt)}
+              </p>
+            )}
 
             {/* Tags */}
             {post.frontmatter.tags && (
@@ -343,17 +352,20 @@ const BlogDetail = () => {
             </div>
 
             {/* Article Content */}
-            <div className="prose prose-invert prose-lg max-w-none">
+            <div className="prose prose-invert prose-lg max-w-none min-w-0 break-words">
               <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
                 components={{
+                  pre: ({ children }) => <div className="my-5 overflow-x-auto">{children}</div>,
                   code({ node, inline, className, children, ...props }) {
                     const match = /language-(\w+)/.exec(className || '');
                     const code = String(children).replace(/\n$/, '');
 
                     if (!inline && match) {
                       return (
-                        <div className="relative">
+                        <div className="relative min-w-0">
                           <button
+                            aria-label="复制代码"
                             onClick={() => handleCopyCode(code)}
                             className="absolute top-2 right-2 p-2 bg-dark-800 text-gray-400 hover:text-white rounded transition-colors z-10"
                           >
@@ -390,7 +402,7 @@ const BlogDetail = () => {
                     <h3 className="text-xl font-bold text-white mb-3 mt-5">{children}</h3>
                   ),
                   p: ({ children }) => (
-                    <p className="text-gray-300 leading-relaxed mb-4">{children}</p>
+                    <p className="text-gray-300 leading-8 mb-5">{children}</p>
                   ),
                   ul: ({ children }) => (
                     <ul className="list-disc list-inside text-gray-300 mb-4 space-y-2">{children}</ul>
@@ -440,7 +452,7 @@ const BlogDetail = () => {
                   ),
                 }}
               >
-                {post.content}
+                {post.content.replace(/^\s*#\s+[^\n]+\r?\n/, '')}
               </ReactMarkdown>
             </div>
           </motion.article>

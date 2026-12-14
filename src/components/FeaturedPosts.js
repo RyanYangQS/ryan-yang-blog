@@ -79,6 +79,7 @@ const FeaturedPosts = () => {
               <div className="relative h-48 overflow-hidden">
                 <img
                   src={post.image}
+                  onError={(event) => { if (!event.currentTarget.src.endsWith('/Ryan.png')) event.currentTarget.src = '/Ryan.png'; }}
                   alt={post.title}
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
                 />

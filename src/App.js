@@ -1,9 +1,8 @@
 import { AnimatePresence } from 'framer-motion';
 import React, { lazy, Suspense } from 'react';
-import { Route, BrowserRouter as Router, Routes } from 'react-router-dom';
+import { Navigate, Route, BrowserRouter as Router, Routes } from 'react-router-dom';
 import Footer from './components/Footer';
 import Navbar from './components/Navbar';
-import PageTracker from './components/PageTracker';
 import MusicPlayer from './components/MusicPlayer';
 import ErrorBoundary from './components/ErrorBoundary';
 
@@ -14,7 +13,6 @@ const BlogDetail = lazy(() => import('./pages/BlogDetail'));
 const Skills = lazy(() => import('./pages/Skills'));
 const Resume = lazy(() => import('./pages/Resume'));
 const Profile = lazy(() => import('./pages/Profile'));
-const Analytics = lazy(() => import('./pages/Analytics'));
 const Admin = lazy(() => import('./pages/Admin'));
 
 // 全屏加载组件
@@ -41,7 +39,6 @@ function App() {
     <Router>
       <div className="min-h-screen bg-gradient-to-br from-dark-900 via-dark-800 to-dark-900">
         <Navbar />
-        <PageTracker />
         <AnimatePresence mode="wait">
           <Routes>
             <Route path="/" element={<SuspenseWrapper><Home /></SuspenseWrapper>} />
@@ -50,7 +47,7 @@ function App() {
             <Route path="/skills" element={<SuspenseWrapper><Skills /></SuspenseWrapper>} />
             <Route path="/resume" element={<SuspenseWrapper><Resume /></SuspenseWrapper>} />
             <Route path="/profile" element={<SuspenseWrapper><Profile /></SuspenseWrapper>} />
-            <Route path="/analytics" element={<SuspenseWrapper><Analytics /></SuspenseWrapper>} />
+            <Route path="/analytics" element={<Navigate to="/blog" replace />} />
             <Route path="/admin" element={<SuspenseWrapper><Admin /></SuspenseWrapper>} />
           </Routes>
         </AnimatePresence>

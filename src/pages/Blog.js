@@ -98,8 +98,8 @@ const Blog = () => {
     <div className="min-h-screen pt-20">
       <SEO
         title="技术博客"
-        description="分享前端开发经验、技术心得和最佳实践"
-        keywords="技术博客, 前端开发, React, TypeScript, JavaScript"
+        description="记录全栈开发、AI辅助研发与企业应用实践"
+        keywords="技术博客, 全栈开发, Python, FastAPI, AI, Agent, React, TypeScript"
       />
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         {/* Header */}
@@ -113,7 +113,7 @@ const Blog = () => {
             技术博客
           </h1>
           <p className="text-xl text-gray-300 max-w-2xl mx-auto">
-            分享前端开发经验、技术心得和最佳实践
+            记录全栈开发、AI辅助研发与企业应用实践
           </p>
         </motion.div>
 

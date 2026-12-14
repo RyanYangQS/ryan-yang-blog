@@ -31,8 +31,11 @@
       "dest": "/logo512.png"
     },
     {
+      "handle": "filesystem"
+    },
+    {
       "src": "/(.*)",
       "dest": "/index.html"
     }
   ]
-} 
+}

@@ -6,6 +6,7 @@ import AuthModal from './AuthModal';
 import analyticsService from '../lib/analyticsService';
 import Logo from './Logo';
 import useUserStore from '../store/useUserStore';
+import { profile } from '../data/portfolio';
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -160,6 +161,8 @@ const Navbar = () => {
                 })}
               </div>
 
+              <a href={profile.stock} target="_blank" rel="noopener noreferrer" className="text-primary-300 hover:text-white font-medium px-2 py-2">StockLab ↗</a>
+
               {/* 用户认证区域 */}
               <div className="flex items-center space-x-2" ref={userDropdownRef}>
                 {currentUser ? (
@@ -257,6 +260,8 @@ const Navbar = () => {
             <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
+              aria-label={isOpen ? '关闭菜单' : '打开菜单'}
+              aria-expanded={isOpen}
               className="md:hidden p-2 rounded-lg text-gray-300 hover:text-white hover:bg-dark-700"
               onClick={() => setIsOpen(!isOpen)}
             >
@@ -300,6 +305,8 @@ const Navbar = () => {
                     );
                   })}
                   
+                  <a href={profile.stock} target="_blank" rel="noopener noreferrer" onClick={() => setIsOpen(false)} className="block px-3 py-3 text-primary-300 font-medium">StockLab 选股与复盘 ↗</a>
+
                   {/* 移动端用户认证 */}
                   <div className="border-t border-dark-600 pt-2 mt-2">
                     {currentUser ? (

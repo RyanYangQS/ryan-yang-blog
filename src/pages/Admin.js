@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Code, Edit, FileText, Lock, Plus, Save, Trash2, User, LogIn } from 'lucide-react';
+import { Edit, FileText, Lock, Plus, Save, Trash2, LogIn } from 'lucide-react';
 import React, { useState, useEffect } from 'react';
 import { postService } from '../lib/supabaseService';
 import AuthModal from '../components/AuthModal';
@@ -8,11 +8,10 @@ import SEO from '../components/SEO';
 const Admin = () => {
   const [activeTab, setActiveTab] = useState('blog');
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [currentUser, setCurrentUser] = useState(null);
+  const [, setCurrentUser] = useState(null); // 仅用于记录登录用户，界面不直接读取
   const [blogPosts, setBlogPosts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [editingPost, setEditingPost] = useState(null);
   const [newPost, setNewPost] = useState({
     title: '',
     slug: '',

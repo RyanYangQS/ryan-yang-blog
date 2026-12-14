@@ -1,11 +1,28 @@
 import { motion } from 'framer-motion';
-import { ExternalLink, Package, Settings, Code, BarChart3, Globe, ChevronRight } from 'lucide-react';
+import { ExternalLink, Package, Settings, Code, BarChart3, Globe, ChevronRight, Database, Zap } from 'lucide-react';
 import React, { useState } from 'react';
 
 const FrontendNavigationNew = () => {
-  const [activeSection, setActiveSection] = useState('libraries');
+  const [activeSection, setActiveSection] = useState('backend');
 
   const navigationData = {
+    backend: {
+      title: '服务端与数据', icon: <Database className="w-5 h-5" />,
+      items: [
+        { name: 'Python', description: '语言、标准库与开发参考', url: 'https://docs.python.org/3/', category: '语言' },
+        { name: 'FastAPI', description: 'Python Web API官方文档', url: 'https://fastapi.tiangolo.com/', category: 'API框架' },
+        { name: 'SQLite', description: '数据库、SQL及接口文档', url: 'https://www.sqlite.org/docs.html', category: '数据库' },
+        { name: 'Node.js', description: 'JavaScript服务端运行时文档', url: 'https://nodejs.org/', category: '运行时' }
+      ]
+    },
+    agent: {
+      title: 'AI与研发工具', icon: <Zap className="w-5 h-5" />,
+      items: [
+        { name: 'Codex', description: 'AI编程工具与开发资料', url: 'https://developers.openai.com/codex/', category: 'AI编程' },
+        { name: 'Cursor', description: 'AI代码编辑器', url: 'https://cursor.com/', category: '开发工具' },
+        { name: 'StockLab', description: '个人AI辅助全栈项目，行情筛选与策略复盘', url: 'https://stock.yangqingsong.top/', category: '项目实践' }
+      ]
+    },
     libraries: {
       title: "前端库",
       icon: <Package className="w-5 h-5" />,
@@ -261,6 +278,8 @@ const FrontendNavigationNew = () => {
   };
 
   const sections = [
+    { id: 'backend', label: '服务端与数据', icon: Database },
+    { id: 'agent', label: 'AI与研发工具', icon: Zap },
     { id: 'libraries', label: '前端库', icon: Package },
     { id: 'tools', label: '开发工具', icon: Settings },
     { id: 'node', label: 'Node.js生态', icon: Code },
@@ -270,7 +289,7 @@ const FrontendNavigationNew = () => {
   ];
 
   return (
-    <div className="py-20 px-4">
+    <div className="py-5">
       <div className="max-w-7xl mx-auto">
         {/* Page Header */}
         <motion.div
@@ -280,11 +299,11 @@ const FrontendNavigationNew = () => {
           transition={{ duration: 0.6 }}
           className="text-center mb-16"
         >
-          <h1 className="text-4xl md:text-5xl font-bold text-gradient mb-4">
-            前端开发导航
-          </h1>
+          <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
+            全栈开发导航
+          </h2>
           <p className="text-xl text-gray-300 max-w-2xl mx-auto">
-            精选前端开发必备的工具、库和资源，助力提升开发效率
+            从Web界面到服务端、数据库、AI研发与部署，按开发场景查找资源。
           </p>
         </motion.div>
 
@@ -363,7 +382,7 @@ const FrontendNavigationNew = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
-            className="flex-1"
+            className="flex-1 min-w-0"
           >
             <div className="mb-8">
               <div className="flex items-center space-x-4 mb-6">
@@ -394,7 +413,7 @@ const FrontendNavigationNew = () => {
                 >
                   <div className="bg-gradient-to-br from-dark-800 to-dark-700 rounded-2xl p-6 border border-dark-600 hover:border-primary-500 transition-all duration-300 hover:shadow-2xl hover:shadow-primary-500/20">
                     <div className="flex items-start justify-between mb-4">
-                      <div className="flex-1">
+                      <div className="flex-1 min-w-0">
                         <h3 className="text-xl font-bold text-white group-hover:text-primary-400 transition-colors duration-300 mb-2">
                           {item.name}
                         </h3>

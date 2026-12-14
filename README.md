@@ -1,6 +1,6 @@
 # Ryan Yang - 个人博客网站
 
-一个功能丰富的个人技术博客网站，专为前端开发工程师打造，展示技术能力、分享开发经验。
+杨青松（Ryan Yang）的个人技术博客与作品集，展示10年企业应用研发经验、Web与Python全栈实践、AI辅助研发流程及项目交付能力。
 
 ## 🚀 功能特性
 
@@ -41,7 +41,7 @@
 - **React Router**: 路由管理
 
 ### 开发工具
-- **Vite**: 快速构建工具
+- **Create React App + CRACO**: 构建与Markdown加载配置
 - **ESLint**: 代码规范
 - **Prettier**: 代码格式化
 
@@ -53,7 +53,7 @@
 ## 📦 安装和运行
 
 ### 环境要求
-- Node.js 16+
+- Node.js 18+
 - npm 或 yarn
 
 ### 安装依赖
@@ -73,7 +73,7 @@ npm run build
 
 ### 代码检查
 ```bash
-npm run lint
+pnpm exec eslint src --ext .js,.ts,.tsx
 ```
 
 ## 🎨 设计特色
@@ -173,8 +173,9 @@ MIT License - 详见 [LICENSE](LICENSE) 文件
 ## 📞 联系方式
 
 - **邮箱**: 13067915779@163.com
-- **GitHub**: [@ryanyang](https://github.com/ryanyang)
-- **LinkedIn**: [Ryan Yang](https://linkedin.com/in/ryanyang)
+- **GitHub**: [@RyanYangQS](https://github.com/RyanYangQS)
+- **博客**: https://blog.yangqingsong.top/
+- **StockLab**: https://stock.yangqingsong.top/
 
 ## 🙏 致谢
 
@@ -186,4 +187,13 @@ MIT License - 详见 [LICENSE](LICENSE) 文件
 
 ---
 
-⭐ 如果这个项目对你有帮助，请给它一个星标！ 
+⭐ 如果这个项目对你有帮助，请给它一个星标！
+
+## 个人内容维护
+
+- `src/data/portfolio.js` 是个人介绍、职业经历、项目及技能展示的统一来源。
+- 首页、技能页、简历页共用这份数据，顶部导航和页脚包含 StockLab 入口。
+- `src/content/blog/` 保存技术文章；历史文章沿用原始日期，新实践单独成文。
+- 最新简历位于 `public/downloads/yang-qing-song.pdf`，同名 Markdown 保存文本。旧下载地址保留兼容。
+- Vercel 在 SPA 回退前先匹配静态文件，保证 PDF 与其他资源正常下载。
+- 本地运行 `pnpm run build` 后，推送 `master` 触发既有 Vercel 自动部署。

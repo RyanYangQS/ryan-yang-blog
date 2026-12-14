@@ -2,10 +2,11 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { profile } from '../data/portfolio';
 
 const HeroSection = ({ slides, currentSlide, setCurrentSlide }) => {
   return (
-    <section className="relative h-screen flex items-center justify-center overflow-hidden">
+    <section className="relative min-h-[720px] h-screen flex items-center justify-center overflow-hidden">
       {/* Background Animation */}
       <div className="absolute inset-0 bg-gradient-to-br from-dark-900 via-dark-800 to-dark-900">
         <div className="absolute inset-0 opacity-20" style={{
@@ -62,7 +63,7 @@ const HeroSection = ({ slides, currentSlide, setCurrentSlide }) => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.6 }}
-            className="text-5xl md:text-7xl font-bold text-white leading-tight"
+            className="text-4xl sm:text-5xl md:text-7xl font-bold text-white leading-tight"
           >
             {slides[currentSlide].title}
           </motion.h1>
@@ -71,7 +72,7 @@ const HeroSection = ({ slides, currentSlide, setCurrentSlide }) => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.8 }}
-            className="text-xl md:text-2xl text-white/80 max-w-3xl mx-auto leading-relaxed"
+            className="text-lg md:text-2xl text-white/80 max-w-3xl mx-auto leading-relaxed"
           >
             {slides[currentSlide].description}
           </motion.p>
@@ -87,10 +88,10 @@ const HeroSection = ({ slides, currentSlide, setCurrentSlide }) => {
               whileTap={{ scale: 0.95 }}
             >
               <Link
-                to="/blog"
+                to="/resume"
                 className="btn-primary inline-flex items-center space-x-2 text-lg px-8 py-4"
               >
-                <span>探索博客</span>
+                <span>查看最新简历</span>
                 <ArrowRight className="w-5 h-5" />
               </Link>
             </motion.div>
@@ -102,18 +103,21 @@ const HeroSection = ({ slides, currentSlide, setCurrentSlide }) => {
                 to="/skills"
                 className="btn-secondary inline-flex items-center space-x-2 text-lg px-8 py-4"
               >
-                <span>查看技能</span>
+                <span>全栈技能</span>
               </Link>
             </motion.div>
           </motion.div>
         </motion.div>
       </div>
 
+      <a href={profile.stock} target="_blank" rel="noopener noreferrer" className="absolute bottom-24 z-20 text-white underline underline-offset-4 hover:text-primary-200">打开 StockLab 全栈作品 ↗</a>
+
       {/* Slide Indicators */}
       <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 flex space-x-3">
         {slides.map((_, index) => (
           <motion.button
             key={index}
+            aria-label={`切换到第${index + 1}张介绍`}
             onClick={() => setCurrentSlide(index)}
             className={`w-3 h-3 rounded-full transition-all duration-300 ${
               index === currentSlide 
@@ -130,7 +134,8 @@ const HeroSection = ({ slides, currentSlide, setCurrentSlide }) => {
       <motion.button
         whileHover={{ scale: 1.1 }}
         whileTap={{ scale: 0.95 }}
-        className="absolute left-4 top-1/2 transform -translate-y-1/2 p-3 bg-white/10 backdrop-blur-md rounded-full border border-white/20 text-white hover:bg-white/20 transition-all duration-300"
+        aria-label="上一张介绍"
+        className="absolute left-1 sm:left-4 top-1/2 transform -translate-y-1/2 p-3 bg-white/10 backdrop-blur-md rounded-full border border-white/20 text-white hover:bg-white/20 transition-all duration-300"
         onClick={() => setCurrentSlide((prev) => (prev - 1 + slides.length) % slides.length)}
       >
         <ChevronLeft className="w-6 h-6" />
@@ -139,7 +144,8 @@ const HeroSection = ({ slides, currentSlide, setCurrentSlide }) => {
       <motion.button
         whileHover={{ scale: 1.1 }}
         whileTap={{ scale: 0.95 }}
-        className="absolute right-4 top-1/2 transform -translate-y-1/2 p-3 bg-white/10 backdrop-blur-md rounded-full border border-white/20 text-white hover:bg-white/20 transition-all duration-300"
+        aria-label="下一张介绍"
+        className="absolute right-1 sm:right-4 top-1/2 transform -translate-y-1/2 p-3 bg-white/10 backdrop-blur-md rounded-full border border-white/20 text-white hover:bg-white/20 transition-all duration-300"
         onClick={() => setCurrentSlide((prev) => (prev + 1) % slides.length)}
       >
         <ChevronRight className="w-6 h-6" />
@@ -150,7 +156,7 @@ const HeroSection = ({ slides, currentSlide, setCurrentSlide }) => {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 2 }}
-        className="absolute bottom-8 left-1/2 transform -translate-x-1/2"
+        className="absolute bottom-3 left-1/2 transform -translate-x-1/2"
       >
         <motion.div
           animate={{ y: [0, 10, 0] }}

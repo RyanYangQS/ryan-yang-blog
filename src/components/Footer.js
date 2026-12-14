@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { Code, Heart } from 'lucide-react';
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { profile } from '../data/portfolio';
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
@@ -25,7 +26,7 @@ const Footer = () => {
               <span className="text-xl font-bold text-gradient">Ryan Yang</span>
             </div>
             <p className="text-gray-300 mb-6 max-w-md">
-              前端开发工程师，专注于现代Web技术栈。热爱创造优秀的用户体验，擅长React、Vue、TypeScript等现代前端技术。
+              10年软件研发与交付经验，关注企业应用、全栈开发与AI辅助研发。分享Web、Python服务、数据处理和部署维护的项目实践。
             </p>
             {/* <div className="flex space-x-4">
               <motion.a
@@ -68,6 +69,7 @@ const Footer = () => {
           >
             <h3 className="text-white font-bold mb-4">快速链接</h3>
             <ul className="space-y-2">
+              <li><a href={profile.stock} target="_blank" rel="noopener noreferrer" className="text-primary-300 hover:text-white">StockLab 选股与复盘 ↗</a></li>
               <li>
                 <Link
                   to="/"

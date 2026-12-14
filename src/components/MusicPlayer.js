@@ -187,9 +187,7 @@ const MusicPlayer = () => {
 
     // 检查是否靠近边缘
     const windowWidth = window.innerWidth;
-    const windowHeight = window.innerHeight;
     const playerWidth = isCollapsed ? 60 : 320;
-    const playerHeight = isCollapsed ? 60 : 200;
 
     // 检查是否应该吸附到侧边
     if (newX < 50) {
